@@ -75,7 +75,7 @@
   function cacheTtlFor(collection) {
     return READ_CACHE_TTL_BY_COLLECTION[collection] || DEFAULT_READ_CACHE_TTL;
   }
-  const CACHE_PREFIX = 'muja_db_v3_';
+  const CACHE_PREFIX = 'muja_db_v4_';
 
   function hashText(text) {
     let h = 2166136261;
@@ -129,7 +129,7 @@
     if (!isCacheableRead(payload) || !data) return;
     const ttl = cacheTtlFor(payload.collection);
     writeStored(cacheKeyFor(payload), data, ttl);
-    if (payload.action === 'getDoc' && data.doc && data.doc.id) {
+    if (payload.action === 'getDoc' && data.doc && data.doc.id && data.doc.exists !== false) {
       writeStored(docCacheKey(payload.collection, data.doc.id), data.doc, ttl);
     }
     if (payload.action === 'query' && Array.isArray(data.docs)) {
@@ -239,7 +239,7 @@
       payload = {...payload,publicCatalog:true};
     }
     const isWrite = payload && ['add', 'set', 'update', 'delete', 'batch'].includes(payload.action);
-    const cacheable = isCacheableRead(payload);
+    const cacheable = isCacheableRead(payload) && payload.publicCatalog !== true;
     const cached = cacheable ? getCachedRead(payload) : null;
     if (cached) return cached;
 
